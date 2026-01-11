@@ -51,3 +51,17 @@ response = await litellm.acompletion(
 - `litellm_wrapper.py` - LangSmith wrapper for LiteLLM
 - `utils.py` - Message conversion helpers
 - `test_wrapper.py` - Standalone wrapper demo
+- `annotate.py` - Script to add feedback to recent traces
+
+## Adding Feedback to Traces
+
+Use `annotate.py` to add feedback scores to recent traces:
+
+```bash
+python annotate.py
+```
+
+This demonstrates how to use the LangSmith SDK to:
+- Retrieve recent traces from a project
+- Attach multiple feedback scores to each run (helpfulness & correctness)
+- View and analyze feedback in the LangSmith dashboard
