@@ -60,40 +60,62 @@ def wrap_litellm(
     _original_completion = litellm.completion
     _original_acompletion = litellm.acompletion
 
-    @traceable(run_type="llm", name=name)
+    @traceable(run_type="llm", name=name, tags=["litellm"])
     def traced_completion(*args, **kwargs):
         """Traced wrapper for litellm.completion"""
+        import langsmith as ls
+
         # Extract metadata for tracing
         model = kwargs.get("model", args[0] if args else "unknown")
 
-        # Add metadata to the trace
-        metadata = {
-            "model": model,
-            "temperature": kwargs.get("temperature"),
-            "max_tokens": kwargs.get("max_tokens"),
-            **(tracing_extra or {})
-        }
+        # Get current run and add metadata
+        run_tree = ls.get_current_run_tree()
+        if run_tree:
+            run_tree.metadata["model"] = model
+            run_tree.metadata["temperature"] = kwargs.get("temperature")
+            run_tree.metadata["max_tokens"] = kwargs.get("max_tokens")
+            run_tree.metadata["stream"] = kwargs.get("stream", False)
+            if tracing_extra:
+                run_tree.metadata.update(tracing_extra)
 
         # Call original function
         result = _original_completion(*args, **kwargs)
+
+        # Add response metrics
+        if run_tree and hasattr(result, 'usage'):
+            run_tree.metadata["prompt_tokens"] = result.usage.prompt_tokens
+            run_tree.metadata["completion_tokens"] = result.usage.completion_tokens
+            run_tree.metadata["total_tokens"] = result.usage.total_tokens
+
         return result
 
-    @traceable(run_type="llm", name=name)
+    @traceable(run_type="llm", name=name, tags=["litellm"])
     async def traced_acompletion(*args, **kwargs):
         """Traced wrapper for litellm.acompletion"""
+        import langsmith as ls
+
         # Extract metadata for tracing
         model = kwargs.get("model", args[0] if args else "unknown")
 
-        # Add metadata to the trace
-        metadata = {
-            "model": model,
-            "temperature": kwargs.get("temperature"),
-            "max_tokens": kwargs.get("max_tokens"),
-            **(tracing_extra or {})
-        }
+        # Get current run and add metadata
+        run_tree = ls.get_current_run_tree()
+        if run_tree:
+            run_tree.metadata["model"] = model
+            run_tree.metadata["temperature"] = kwargs.get("temperature")
+            run_tree.metadata["max_tokens"] = kwargs.get("max_tokens")
+            run_tree.metadata["stream"] = kwargs.get("stream", False)
+            if tracing_extra:
+                run_tree.metadata.update(tracing_extra)
 
         # Call original function
         result = await _original_acompletion(*args, **kwargs)
+
+        # Add response metrics
+        if run_tree and hasattr(result, 'usage'):
+            run_tree.metadata["prompt_tokens"] = result.usage.prompt_tokens
+            run_tree.metadata["completion_tokens"] = result.usage.completion_tokens
+            run_tree.metadata["total_tokens"] = result.usage.total_tokens
+
         return result
 
     # Replace with wrapped versions

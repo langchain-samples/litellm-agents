@@ -6,6 +6,7 @@ Uses LiteLLM for model calls, supporting any LLM provider.
 """
 import os
 import asyncio
+import warnings
 from typing import Literal
 from dotenv import load_dotenv
 
@@ -84,7 +85,16 @@ def should_continue(state: AgentState) -> Literal["tools", "__end__"]:
 
 async def agent_node(state: AgentState):
     """Agent node that uses LiteLLM to decide which tools to call."""
+    import langsmith as ls
+
     messages = state["messages"]
+
+    # Add custom metadata to current trace
+    run_tree = ls.get_current_run_tree()
+    if run_tree:
+        run_tree.metadata["message_count"] = len(messages)
+        run_tree.metadata["model"] = LLM_MODEL
+        run_tree.metadata["temperature"] = LLM_TEMPERATURE
 
     # Convert tools to OpenAI format for LiteLLM
     tools_schema = [
@@ -113,6 +123,15 @@ async def agent_node(state: AgentState):
     # Convert response back to LangChain format
     response_message = response.choices[0].message
     ai_message = convert_litellm_to_langchain_message(response_message)
+
+    # Add custom metrics after response
+    if run_tree:
+        run_tree.metadata["response_finish_reason"] = response.choices[0].finish_reason
+        run_tree.metadata["has_tool_calls"] = bool(hasattr(response_message, 'tool_calls') and response_message.tool_calls)
+        if hasattr(response, 'usage'):
+            run_tree.metadata["prompt_tokens"] = response.usage.prompt_tokens
+            run_tree.metadata["completion_tokens"] = response.usage.completion_tokens
+            run_tree.metadata["total_tokens"] = response.usage.total_tokens
 
     return {"messages": [ai_message]}
 
