@@ -52,6 +52,20 @@ response = await litellm.acompletion(
 - `utils.py` - Message conversion helpers
 - `test_wrapper.py` - Standalone wrapper demo
 - `annotate.py` - Script to add feedback to recent traces
+- `sampling.py` - Demonstrate configurable sampling rates
+
+## Configurable Sampling Rates
+
+Use `sampling.py` to see how different sampling rates work:
+
+```bash
+python sampling.py
+```
+
+This demonstrates:
+- Running the agent with different sampling rates (100%, 50%, 25%, 0%)
+- Using `tracing_context` to control sampling per-operation
+- Balancing observability vs. cost in production
 
 ## Adding Feedback to Traces
 
